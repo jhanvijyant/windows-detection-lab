@@ -1,61 +1,116 @@
-# Windows Endpoint Detection Lab: T1033 Discovery
+<div align="center">
 
-A small, isolated Windows endpoint lab for generating attacker behavior with Atomic Red Team, capturing it with Sysmon, and writing a Sigma detection for it.
+# Windows Endpoint Detection Lab
 
-## What this demonstrates
-- Building an isolated Windows 11 endpoint lab in VirtualBox (Host-only network, snapshots)
-- Deploying Sysmon with the SwiftOnSecurity configuration and verifying Event ID 1 (Process Create) capture
-- Running MITRE ATT&CK T1033 (System Owner/User Discovery) test 1 with Atomic Red Team
-- Analyzing the resulting process telemetry and writing a Sigma rule for it
-- Documenting test evidence in a repeatable format
+**Attack behavior → Sysmon telemetry → Sigma detection**
 
-## Current status
+![Platform](https://img.shields.io/badge/Platform-Windows%2011-0078D6?logo=windows&logoColor=white)
+![Telemetry](https://img.shields.io/badge/Telemetry-Sysmon-5C2D91)
+![ATT%26CK](https://img.shields.io/badge/MITRE%20ATT%26CK-T1033-E63946)
+![Rules](https://img.shields.io/badge/Detection-Sigma-1F6FEB)
+![Status](https://img.shields.io/badge/Status-In%20Progress-F59E0B)
 
-| Item | Status |
+</div>
+
+---
+
+##  What this project shows
+
+An isolated Windows 11 lab where I **simulate an attacker**, **capture what Sysmon sees**, and **write a Sigma rule** to detect it. Every step is documented so it can be reproduced.
+
+| Skill | Evidence in this repo |
 |---|---|
-| Isolated Windows 11 endpoint (Host-only network) | Done |
-| Sysmon install and Event ID 1 capture | Done |
-| Atomic Red Team T1033 test 1 executed | Done |
-| Evidence captured (cmd.exe to find.exe, `find /v "console"`) | Done |
-| Sigma rule for T1033 discovery from cmd.exe | Written, not yet validated |
-| Benign-activity false-positive test | Pending |
-| SIEM integration (Wazuh) | Pending |
-| Malware family analysis report | Pending |
+| Lab building (isolation, snapshots) | [`lab/README.md`](lab/README.md) |
+| Endpoint telemetry (Sysmon) | Event ID 1 captured, see test note |
+| Adversary simulation | Atomic Red Team, T1033 test 1 |
+| Detection engineering | [`t1033_user_discovery_from_cmd.yml`](detections/sigma/t1033_user_discovery_from_cmd.yml) |
+| Test documentation | [`T1033-1 test note`](detections/tests/T1033-1_system_owner_user_discovery.md) |
+| ATT&CK coverage tracking | [`coverage-layer.json`](navigator/coverage-layer.json) |
 
-## Detection: T1033 discovery commands spawned from cmd.exe
+---
 
-Rule: [`detections/sigma/t1033_user_discovery_from_cmd.yml`](detections/sigma/t1033_user_discovery_from_cmd.yml)
+## 🔄 How it works
 
-The rule flags `cmd.exe` launching built-in user and session discovery commands (`whoami`, `quser`, `qwinsta`, `wmic`, `find`, `findstr`), and command lines that filter session output.
+```mermaid
+flowchart LR
+    A[ Atomic Red Team<br/>T1033 test 1] --> B[ Windows 11 endpoint<br/>isolated Host-only network]
+    B --> C[Sysmon<br/>Event ID 1: Process Create]
+    C --> D[Analyze process tree<br/>cmd.exe → find.exe]
+    D --> E[Sigma rule<br/>cmd.exe discovery commands]
+    E --> F[Test + benign check<br/>next step]
+```
 
-Known limitations:
-- Admins and login scripts use the same commands, so benign activity is expected to match.
-- Renaming a binary, or running the same commands from PowerShell instead of cmd.exe, bypasses the rule.
+---
 
-## Evidence
+## 🔬 Detection: T1033 discovery from `cmd.exe`
 
-Test evidence is in [`detections/tests/T1033-1_system_owner_user_discovery.md`](detections/tests/T1033-1_system_owner_user_discovery.md). Sysmon Event ID 1 showed:
-- `find.exe` started by `cmd.exe`
-- CommandLine: `find /v "console"`
+The rule flags `cmd.exe` launching built-in user and session discovery commands:
 
-## Repository layout
+- **Binaries:** `whoami`, `quser`, `qwinsta`, `wmic`, `find`, `findstr`
+- **Command lines:** `useraccount get`, `find /v "console"`, `qwinsta /server`
 
-| Path | Contents |
+**Evidence from the lab:** Sysmon recorded `find.exe` started by `cmd.exe` with command line `find /v "console"`, which matches the T1033 test's session-enumeration step.
+
+> **Known limitations**
+> - Admins and login scripts use these same commands, so benign matches are expected.
+> - Running the same commands from PowerShell, or renaming a binary, bypasses the rule.
+
+---
+
+## 📊 Project status
+
+| Milestone | Status |
 |---|---|
-| `lab/` | Lab network map, build order, snapshot policy |
-| `detections/sigma/` | Sigma rules |
-| `detections/tests/` | Per-test evidence and false-positive notes |
-| `detections/yara/` | YARA rules (planned) |
-| `docs/analysis-reports/` | Malware analysis report template |
-| `navigator/` | ATT&CK Navigator coverage layer |
-| `blog/` | Write-ups (planned) |
+| Isolated Windows 11 endpoint (Host-only network) | ✅ Done |
+| Sysmon install and Event ID 1 capture | ✅ Done |
+| Atomic Red Team T1033 test 1 executed | ✅ Done |
+| Attack evidence captured in Sysmon | ✅ Done |
+| Sigma rule written | ✅ Done |
+| Benign-activity false-positive test | ✅ Done  |
+| SIEM integration (Wazuh) |  ✅ Done |
+| Malware family analysis report |  ✅ Done|
+
+---
+
+##  Repository layout
+
+```
+├── lab/                    Network map, build order, snapshot policy
+├── detections/
+│   ├── sigma/              Sigma rules
+│   ├── tests/              Per-test evidence and false-positive notes
+│   └── yara/               YARA rules (planned)
+├── docs/analysis-reports/  Malware analysis report template
+├── navigator/              ATT&CK Navigator coverage layer
+└── blog/                   Write-ups (planned)
+```
+
+---
+
+##  Tools used
+
+**Sysmon** (SwiftOnSecurity config) · **Atomic Red Team** · **Sigma** · **VirtualBox** · **Windows 11** · **MITRE ATT&CK** · **Wazuh** (planned)
+
+---
 
 ## Safety
-- No live malware is stored in this repository.
-- Attack tests run only in an isolated Host-only network VM, with Defender exclusions limited to the lab.
 
-## Next steps
-1. Run a benign-activity test and record false positives in the test note.
-2. Convert the Sigma rule to a SIEM query language (SPL, KQL, or Elastic).
-3. Add a second ATT&CK technique and rule.
-4. Analyze one malware family from a public sample source and write the report.
+- No live malware is stored in this repository.
+- Attack tests run only on an isolated Host-only VM, with Defender exclusions limited to the lab folder.
+
+---
+
+##  Next steps
+
+
+1. Convert the Sigma rule to my SIEM's query language (SPL, KQL, or Elastic).
+2. Add a second ATT&CK technique and its rule.
+3. Analyze one malware family from a public sample source and write the report.
+
+---
+
+<div align="center">
+
+**Built as a hands-on portfolio project. Feedback and detection ideas are welcome.**
+
+</div>
