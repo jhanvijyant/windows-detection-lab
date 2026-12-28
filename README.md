@@ -111,8 +111,7 @@ The rule flags `cmd.exe` launching built-in user and session discovery commands:
 
 
 </div>
-![Atomic test details]("C:\Users\jhanv\Downloads\attack1.png")
-
+![Atomic test details](docs/screenshots/01-atomic-test-1-details.png)
 *Atomic Red Team T1033 test 1, with the command set and description.*
 
 
