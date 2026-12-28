@@ -1,0 +1,60 @@
+# Analysis Report: T1033-1 System Owner/User Discovery (Atomic Red Team Emulation)
+
+> **Type:** Adversary emulation, not malware analysis. No malicious sample was run. The test uses built-in Windows commands to simulate attacker discovery behavior.
+
+## 1. Summary
+Atomic Red Team test 1 for T1033 was executed on an isolated Windows 11 endpoint with Sysmon logging. Sysmon recorded the discovery activity as process creation events. One event was captured in full: `find.exe` started by `cmd.exe` with the command line `find /v "console"`. A Sigma rule was written to detect discovery commands spawned from `cmd.exe`. The rule has not been validated against benign activity yet.
+
+## 2. Environment
+- **Endpoint:** Windows 11 (host name `windows1`), VirtualBox VM
+- **Network:** Host-only Adapter (isolated from home network and internet during test)
+- **Telemetry:** Sysmon with SwiftOnSecurity configuration (Event ID 1 enabled)
+- **Test framework:** Invoke-AtomicRedTeam 2.3.0, atomics from `redcanaryco/atomic-red-team` (master)
+- **Snapshot:** `pre-atomic`
+- **Defender:** Real-time protection disabled for the test, to be re-enabled afterward
+
+## 3. Test behavior (from the test definition)
+Test 1 runs these commands through `cmd.exe`:
+- `cmd.exe /C whoami`
+- `wmic useraccount get /ALL`
+- `quser /SERVER:"localhost"` and `quser`
+- `qwinsta.exe /server:localhost` and `qwinsta.exe`
+- `for /F ...` pipelines that filter output with `findstr "Active Disc"` and `find /v "console"`, and write `computers.txt` and `usernames.txt`
+
+## 4. Observed telemetry
+
+| Field | Value |
+|---|---|
+| Event ID | 1 (Process Create) |
+| Image | `C:\Windows\System32\find.exe` |
+| ProcessId | 5452 |
+| CommandLine | `find  /v "console"` |
+| ParentImage | `C:\Windows\System32\cmd.exe` |
+| ParentProcessId | 4544 |
+| Event time | Not captured in screenshots |
+
+**Not confirmed:** The `whoami.exe` event from this run was not captured in the evidence. Re-run the test and capture it before claiming it.
+
+**Background noise seen in the same log:** `taskhostw.exe` started by `svchost.exe` (`-k netsvcs -p -s Schedule`). This is normal Windows activity and must not match the rule.
+
+## 5. ATT&CK mapping
+
+| Behavior | Technique | Detection |
+|---|---|---|
+| Current user and logged-on session enumeration from `cmd.exe` | T1033 | `t1033_user_discovery_from_cmd.yml` (not yet validated) |
+
+## 6. Indicators
+No malicious indicators. The activity uses only built-in Windows binaries. Recorded artifacts are `computers.txt` and `usernames.txt`, written by the test to the working directory and removed with `-Cleanup`.
+
+## 7. Detection coverage and gaps
+- **Rule written:** `detections/sigma/t1033_user_discovery_from_cmd.yml` (status: experimental)
+- **Validated against the attack:** Partly. The `find.exe` event matches the rule's command-line condition in manual review, but this has not been run through a SIEM.
+- **Benign test:** Pending. Need 1 to 3 days of normal admin activity, or a set of benign commands run by hand, with false positives recorded in `detections/tests/`.
+- **Evasion:** Running the same commands from PowerShell, renaming binaries, or using `cmd.exe` as an unusual parent would bypass or weaken the rule.
+- **Known false positives:** Admin scripts and login scripts that run `whoami`, `quser`, or `qwinsta` from `cmd.exe`.
+
+## 8. Open items
+1. Capture the `whoami.exe` event from a fresh test run, with Image, CommandLine, and ParentImage.
+2. Record the event time for the `find.exe` event.
+3. Run the benign-activity test and record false positives.
+4. Re-enable Defender after testing.
