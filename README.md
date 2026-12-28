@@ -29,7 +29,7 @@ An isolated Windows 11 lab where I **simulate an attacker**, **capture what Sysm
 
 ---
 
-## 🔄 How it works
+## WORKFLOW
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ The rule flags `cmd.exe` launching built-in user and session discovery commands:
 
 ---
 
-## 📊 Project status
+##  Project status
 
 | Milestone | Status |
 |---|---|
@@ -109,8 +109,5 @@ The rule flags `cmd.exe` launching built-in user and session discovery commands:
 
 ---
 
-<div align="center">
-
-**Built as a hands-on portfolio project. Feedback and detection ideas are welcome.**
 
 </div>
