@@ -23,6 +23,15 @@ Test 1 runs these commands through `cmd.exe`:
 
 ## 4. Observed telemetry
 
+### Evidence screenshots
+| Step | Screenshot |
+|---|---|
+| Atomic test 1 details (command and description) | ![Atomic test details](../screenshots/01-atomic-test-1-details.png) |
+| Sysmon Event ID 1 list | ![Sysmon event list](../screenshots/02-sysmon-event-id-1-list.png) |
+| find.exe ProcessId | ![find.exe PID](../screenshots/03-find-exe-process-id.png) |
+| find.exe CommandLine | ![find.exe commandline](../screenshots/04-find-exe-commandline.png) |
+| find.exe ParentImage (cmd.exe) | ![cmd.exe parent](../screenshots/05-find-exe-parent-cmd.png) |
+
 | Field | Value |
 |---|---|
 | Event ID | 1 (Process Create) |
