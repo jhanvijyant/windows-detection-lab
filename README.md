@@ -112,9 +112,7 @@ The rule flags `cmd.exe` launching built-in user and session discovery commands:
 
 </div>
 ![Atomic test details]("C:\Users\jhanv\Downloads\attack1.png")
+
 *Atomic Red Team T1033 test 1, with the command set and description.*
 
-![Sysmon event list]("C:\Users\jhanv\Downloads\attack2.png")<img width="350" height="260" alt="attack3" src="https://github.com/user-attachments/assets/4d751741-7435-4343-8e7a-6a36e600aaaf" />
-
-*Sysmon Event ID 1 (Process Create) events captured on the Windows 11 endpoint.*
 
